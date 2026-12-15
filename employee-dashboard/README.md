@@ -10,6 +10,8 @@ Only the assigned employee can read the private message thread. The staff queue 
 
 ## Cloudflare Pages
 
+The production dashboard is available at [westminster-chambers-staff.pages.dev](https://westminster-chambers-staff.pages.dev/).
+
 Build with `npm ci` and `npm run build` from `employee-dashboard/`. Use the existing Westminster project URL and its publishable key as the Vite build variables. Deploy only `dist/`. Cloudflare Pages applies the security headers in `public/_headers`, including the HTTPS and WebSocket origins for the existing Supabase project. If the approved backend changes, update both the build variables and the header’s connection allowlist together.
 
 A Pages Direct Upload deployment stays online independently of the development computer. The HTTPS URL serves the sign-in screen. The existing Supabase staff membership, multifactor authentication and database policies control access to enquiries and messages. For later updates, build again and run `wrangler pages deploy dist --project-name=westminster-chambers-staff --branch=main`.
