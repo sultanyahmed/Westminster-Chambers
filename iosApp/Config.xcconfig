@@ -1,0 +1,5 @@
+WC_SUPABASE_HOST = mchyrpiryedhqftgqoyk.supabase.co
+WC_SUPABASE_PUBLISHABLE_KEY =
+WC_APNS_ENVIRONMENT = development
+WC_PRIVACY_POLICY_URL = https:/$()/sultanyahmed.github.io/Westminster-Chambers/
+#include? "Config.local.xcconfig"

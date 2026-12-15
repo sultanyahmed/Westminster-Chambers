@@ -1,0 +1,41 @@
+[versions]
+kotlin = "2.3.20"
+agp = "8.13.2"
+compose = "1.10.3"
+material3 = "1.9.0"
+activity = "1.12.4"
+lifecycle = "2.10.0"
+coroutines = "1.10.2"
+serialization = "1.10.0"
+supabase = "3.5.0"
+ktor = "3.3.1"
+koin = "4.1.1"
+navigation = "2.9.2"
+firebase = "25.0.1"
+coil = "3.3.0"
+
+[libraries]
+material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "material3" }
+activity = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+lifecycle-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+lifecycle-runtime = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+serialization = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
+auth = { module = "io.github.jan-tennert.supabase:auth-kt", version.ref = "supabase" }
+postgrest = { module = "io.github.jan-tennert.supabase:postgrest-kt", version.ref = "supabase" }
+realtime = { module = "io.github.jan-tennert.supabase:realtime-kt", version.ref = "supabase" }
+ktor-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
+ktor-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
+koin = { module = "io.insert-koin:koin-core", version.ref = "koin" }
+navigation = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "navigation" }
+firebase = { module = "com.google.firebase:firebase-messaging", version.ref = "firebase" }
+coil = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+
+[plugins]
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+compose = { id = "org.jetbrains.compose", version.ref = "compose" }
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }

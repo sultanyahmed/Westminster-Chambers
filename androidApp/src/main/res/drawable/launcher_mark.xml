@@ -1,0 +1,4 @@
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="19dp" android:insetRight="19dp"
+    android:insetTop="35dp" android:insetBottom="35dp"
+    android:drawable="@drawable/chambers_mark" />

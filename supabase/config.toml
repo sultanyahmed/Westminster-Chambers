@@ -1,0 +1,40 @@
+project_id = "westminster-chambers"
+
+[api]
+enabled = true
+schemas = ["public", "graphql_public"]
+
+[db]
+major_version = 17
+
+[db.seed]
+enabled = false
+
+[realtime]
+enabled = true
+
+[auth]
+enabled = true
+site_url = "https://westminsterchambers.com"
+enable_signup = true
+enable_anonymous_sign_ins = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+otp_length = 6
+otp_expiry = 600
+
+[auth.email.template.confirmation]
+subject = "Verify your Westminster Chambers email"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.magic_link]
+subject = "Your Westminster Chambers sign-in code"
+content_path = "./supabase/templates/magic_link.html"
+
+[functions.dispatch-notifications]
+verify_jwt = true
+
+[functions.submit-consultation]
+verify_jwt = true

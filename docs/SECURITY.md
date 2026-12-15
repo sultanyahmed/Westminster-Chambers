@@ -1,0 +1,9 @@
+# Security and release review
+
+The app requires HTTPS and uses device-backed storage for Supabase sessions. Android encrypts its session file with an Android Keystore AES-GCM key. iOS stores its session in a device-only Keychain item. Private chat content and unsent messages remain in memory while the app is in use. Android blocks task snapshots, and iOS covers the app when it resigns active. Backend access uses verified identity, explicit grants, RLS and transaction-checked RPCs. Staff operations require an active database employee role and Auth AAL2. The app makes no end-to-end encryption claim.
+
+Use test-only information until Chambers approves release. The controller should document its lawful bases, any applicable special-category conditions, processor agreements, region and transfers, retention and legal holds, privacy notice and data rights handling. Review managed encryption, backups, staff access and incident procedures. Test recovery using an isolated environment and establish a restoration schedule. [ICO security guidance](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/security/), [ICO international transfers guidance](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/international-transfers/)
+
+Account and data-rights requests start with the clerks. Verify identity through the approved procedure and record the controller’s decision before making changes to any retained records. Review and publish Chambers-approved mobile terms and privacy information before release. Establish staff offboarding, periodic permission checks, OTP abuse monitoring, secret rotation, audit review and backup testing. Supabase Auth rate limits and the database’s per-account limits cover distinct parts of the workflow. Consider CAPTCHA and additional abuse monitoring if required by traffic and the security assessment.
+
+See [database security](DATABASE_SECURITY.md) and [verification](TESTING.md).
