@@ -1,0 +1,43 @@
+:root {
+  color-scheme: light;
+  --ink: #14243a;
+  --muted: #37465a;
+  --link: #155f91;
+  --paper: #fff;
+  --soft: #f3f6f9;
+  --line: #d4dde7;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--paper); font: 1.05rem/1.65 system-ui, sans-serif; }
+.wrap { max-width: 70rem; margin-inline: auto; padding-inline: clamp(1rem, 4vw, 3rem); }
+.site-header { border-bottom: 1px solid var(--line); }
+.header-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1.5rem; padding-block: 1rem; }
+.header-inner img { display: block; width: min(100%, 14rem); height: auto; }
+.header-inner nav { display: flex; flex-wrap: wrap; gap: 0 1.15rem; }
+.header-inner nav a { display: inline-block; padding-block: .55rem; }
+[aria-current="page"] { text-decoration-thickness: .16em; font-weight: 700; }
+a { color: var(--link); text-underline-offset: .2em; }
+a:hover { text-decoration-thickness: .15em; }
+a:focus-visible { outline: .18rem solid var(--link); outline-offset: .22rem; }
+.skip { position: absolute; inset: .75rem auto auto .75rem; z-index: 2; padding: .5rem .9rem; background: var(--paper); transform: translateY(-180%); }
+.skip:focus { transform: none; }
+.intro { margin-block: clamp(2rem, 7vw, 4.75rem) 2rem; padding-block-end: 1.4rem; border-bottom: 1px solid var(--line); }
+.intro p { max-width: 65ch; color: var(--muted); font-size: 1.16rem; }
+h1, h2 { line-height: 1.2; }
+h1 { font-size: clamp(2rem, 6vw, 3.35rem); letter-spacing: -.04em; margin: 0 0 .7rem; }
+h2 { font-size: 1.45rem; margin: 0 0 .75rem; }
+p { margin: .5rem 0 1rem; }
+.policy { display: grid; grid-template-columns: 13rem minmax(0, 1fr); align-items: start; gap: clamp(1rem, 4vw, 3rem); }
+.contents { border: 1px solid var(--line); background: var(--soft); border-radius: .65rem; padding: 1rem; }
+.contents h2 { font-size: 1rem; margin-bottom: .35rem; }
+.contents a { display: block; padding-block: .3rem; }
+article { max-width: 72ch; overflow-wrap: anywhere; }
+article section { margin-bottom: 2.15rem; }
+dt { font-weight: 700; margin-top: .75rem; }
+dd { margin-left: 0; }
+li + li { margin-top: .45rem; }
+.button { display: inline-block; padding: .65rem 1rem; background: var(--link); color: white; border-radius: .45rem; font-weight: 650; }
+.site-footer { border-top: 1px solid var(--line); margin-top: 2rem; padding-block: 1.25rem; color: var(--muted); font-size: .95rem; }
+@media (max-width: 46rem) {
+  .policy { grid-template-columns: minmax(0, 1fr); }
+}
