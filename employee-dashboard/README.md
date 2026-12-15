@@ -7,3 +7,9 @@ Copy `.env.example` to `.env.local` and set the project’s public publishable k
 Provision a Chambers-approved Auth user with a confirmed email and managed password, then assign a verified display name in `employees` and the least-privilege role in `employee_roles`. Use a trusted Supabase admin workflow for these steps. Ask the worker to enrol an authenticator through the dashboard. Staff data APIs require a current AAL2 session and database membership. The dashboard keeps the browser session in memory.
 
 Only the assigned employee can read the private message thread. The staff queue includes the waiting summary. Supervisors can transfer a conversation, which removes access for the previous assignee. See the [API contract](../shared-contracts/STAFF_DASHBOARD_INTEGRATION.md).
+
+## Cloudflare Pages
+
+Build with `npm ci` and `npm run build` from `employee-dashboard/`. Use the existing Westminster project URL and its publishable key as the Vite build variables. Deploy only `dist/`. Cloudflare Pages applies the security headers in `public/_headers`, including the HTTPS and WebSocket origins for the existing Supabase project. If the approved backend changes, update both the build variables and the header’s connection allowlist together.
+
+A Pages Direct Upload deployment stays online independently of the development computer. The HTTPS URL serves the sign-in screen. The existing Supabase staff membership, multifactor authentication and database policies control access to enquiries and messages. For later updates, build again and run `wrangler pages deploy dist --project-name=westminster-chambers-staff --branch=main`.
