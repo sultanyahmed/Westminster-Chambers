@@ -1,6 +1,6 @@
 # Westminster Chambers mobile
 
-A Kotlin Multiplatform application for Android and iOS. Public pages are available offline. Private chat uses Westminster Chambers’ existing Supabase project, `mchyrpiryedhqftgqoyk`. Guest chat uses a temporary Supabase identity. The public consultation form submits directly to an authenticated Edge Function for email delivery.
+A Kotlin Multiplatform application for Android and iOS. Public pages are available offline. Private chat uses Westminster Chambers’ existing Supabase project. Guest chat uses a temporary Supabase identity. The public consultation form submits directly to an authenticated Edge Function for email delivery.
 
 | Directory | Contents |
 | --- | --- |
