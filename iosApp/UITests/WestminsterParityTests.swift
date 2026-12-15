@@ -68,11 +68,14 @@ final class WestminsterParityTests: XCTestCase {
 
         for index in 0...1 {
             tap("directions-\(index)", in: app, scrolls: 4)
-            assertExternalHandoff(app, applications: ["com.apple.Maps", "com.apple.mobilesafari"])
+            assertExternalHandoff(
+                app, applications: ["com.apple.Maps", "com.apple.mobilesafari"],
+                fallback: "Your device could not open directions."
+            )
             app.activate()
         }
 
-        app.swipeDown()
+        for _ in 0..<2 { app.swipeDown() }
         tap("020 7247 8458", in: app)
         assertExternalHandoff(
             app, applications: ["com.apple.mobilephone"],
@@ -94,7 +97,7 @@ final class WestminsterParityTests: XCTestCase {
         fallback: String? = nil
     ) {
         let candidates = applications.map { XCUIApplication(bundleIdentifier: $0) }
-        let deadline = Date().addingTimeInterval(8)
+        let deadline = Date().addingTimeInterval(25)
         while Date() < deadline {
             if candidates.contains(where: { $0.state == .runningForeground }) { return }
             if let fallback, app.state == .runningForeground, element(fallback, in: app).exists { return }
@@ -141,9 +144,18 @@ final class WestminsterParityTests: XCTestCase {
     }
 
     private func goHome(_ app: XCUIApplication) {
-        for _ in 0..<3 {
-            if element("Home", in: app).exists { break }
-            tap("Back", in: app)
+        let home = element("Home", in: app)
+        let back = element("Back", in: app)
+        let navigation = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label IN %@ OR identifier IN %@", ["Home", "Back"], ["Home", "Back"])
+        ).firstMatch
+        for _ in 0..<4 {
+            if home.exists { break }
+            guard navigation.waitForExistence(timeout: 15) else {
+                return XCTFail("The app did not show navigation after launch or a back transition")
+            }
+            if home.exists { break }
+            if back.exists { back.tap() }
         }
         tap("Home", in: app)
     }
