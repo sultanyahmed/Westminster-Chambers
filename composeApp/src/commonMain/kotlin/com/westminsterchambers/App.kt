@@ -74,6 +74,7 @@ fun WestminsterApp(
     directions: (String) -> Boolean,
     openExternal: (String) -> Boolean,
     privacyPolicyUrl: String,
+    versionName: String,
 ) {
     val graph = remember(url, publishableKey, vault, events) {
         koinApplication {
@@ -271,7 +272,9 @@ fun WestminsterApp(
                                     if (state.userId == null) GuestChatScreen(state, vm, privacy)
                                     else AppointmentScreen(state, vm, preferred)
                                 }
-                                composable("settings") { SettingsScreen(state, vm, notifications, privacy) { showTab(Tab.CONTACT) } }
+                                composable("settings") {
+                                    SettingsScreen(state, vm, notifications, versionName, privacy) { showTab(Tab.CONTACT) }
+                                }
                                 composable("privacy") { PrivacyScreen(complaints, regulation, privacyPolicyUrl) }
                             }
                         }

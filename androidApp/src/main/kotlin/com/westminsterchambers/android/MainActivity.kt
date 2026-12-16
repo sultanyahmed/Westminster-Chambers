@@ -45,7 +45,8 @@ class MainActivity : ComponentActivity() {
             val vault = androidx.compose.runtime.remember { AndroidSessionVault(applicationContext, environment) }
             val screenVault = androidx.compose.runtime.remember { AndroidSessionVault(applicationContext, "navigation-$environment") }
             WestminsterApp(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY, vault,
-                screenVault, mobileEvents, ::requestNotifications, ::openDirections, ::openExternal, BuildConfig.APP_PRIVACY_POLICY_URL)
+                screenVault, mobileEvents, ::requestNotifications, ::openDirections, ::openExternal,
+                BuildConfig.APP_PRIVACY_POLICY_URL, BuildConfig.VERSION_NAME)
         }
         if (getSystemService(NotificationManager::class.java).areNotificationsEnabled()) fetchToken()
     }

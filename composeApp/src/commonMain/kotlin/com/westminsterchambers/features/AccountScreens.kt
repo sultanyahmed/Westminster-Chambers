@@ -77,7 +77,7 @@ private fun Choice(label: String, selected: Boolean, choose: () -> Unit) {
 
 @Composable
 internal fun SettingsScreen(state: ChambersState, vm: ChambersViewModel, notifications: () -> Unit,
-                            privacy: () -> Unit, contact: () -> Unit) = Page {
+                            versionName: String, privacy: () -> Unit, contact: () -> Unit) = Page {
     Heading("Settings", true)
     if (state.userId != null) {
         LaunchedEffect(state.userId) { vm.loadSettings() }
@@ -116,5 +116,7 @@ internal fun SettingsScreen(state: ChambersState, vm: ChambersViewModel, notific
     TextButton(privacy) { Text("Privacy, regulation and complaints") }
     TextButton(contact) { Text("Contact support") }
     ExternalLink("Request account closure or access to personal data", "mailto:${PublicContent.email}?subject=Account%20and%20personal%20data%20request")
-    Text("Version 1.0.0", style = MaterialTheme.typography.bodySmall)
+    if (versionName.isNotEmpty()) {
+        Text("Version $versionName", style = MaterialTheme.typography.bodySmall)
+    }
 }

@@ -41,6 +41,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let host = Bundle.main.object(forInfoDictionaryKey: "WestminsterSupabaseHost") as? String ?? ""
         let key = Bundle.main.object(forInfoDictionaryKey: "WestminsterSupabaseKey") as? String ?? ""
         let privacyPolicy = Bundle.main.object(forInfoDictionaryKey: "WestminsterPrivacyPolicy") as? String ?? ""
+        let versionName = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         let controller = MainViewControllerKt.mainViewController(
             url: "https://\(host)", key: key, vault: KeychainVault(account: host),
             screenVault: KeychainVault(account: "navigation-\(host)"), events: appDelegate.events,
@@ -59,7 +60,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 return KotlinBoolean(bool: components.url.map(Self.open) ?? false)
             },
             openExternal: { value in KotlinBoolean(bool: URL(string: value).map(Self.open) ?? false) },
-            privacyPolicyUrl: privacyPolicy
+            privacyPolicyUrl: privacyPolicy,
+            versionName: versionName
         )
         let appWindow = UIWindow(windowScene: windowScene)
         appWindow.rootViewController = controller

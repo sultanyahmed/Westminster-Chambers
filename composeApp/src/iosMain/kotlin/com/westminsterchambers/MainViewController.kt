@@ -13,4 +13,8 @@ fun mainViewController(
     directions: (String) -> Boolean,
     openExternal: (String) -> Boolean,
     privacyPolicyUrl: String,
-) = ComposeUIViewController { WestminsterApp(url, key, vault, screenVault, events, notifications, directions, openExternal, privacyPolicyUrl) }
+    versionName: String,
+) = ComposeUIViewController {
+    WestminsterApp(url, key, vault, screenVault, events, notifications, directions, openExternal,
+        privacyPolicyUrl, versionName)
+}

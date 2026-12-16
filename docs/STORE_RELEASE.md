@@ -1,11 +1,11 @@
-# Westminster Chambers 1.0.0 store release
+# Westminster Chambers 1.0.1 store release
 
-The Android and iOS application identifier is `com.westminsterchambers`. Android version code and iOS build number are both 1. Mobile builds use the existing Westminster Chambers Supabase project.
+The Android and iOS application identifier is `com.westminsterchambers`. Android version code and iOS build number are both 2. Mobile builds use the existing Westminster Chambers Supabase project.
 
 ## Files and submission
 
-- **Google Play** — `Westminster-Android-release-unsigned.aab` is the Play-format release bundle for Android API 36. Rebuild with the Chambers upload keystore configured in the release environment, then upload to an internal test track. The unsigned bundle is for verification before signing.
-- **Apple** — `Westminster-iOS-Release-unsigned.xcarchive.zip` contains the arm64 iOS device archive, its dSYM and the bundled privacy manifest. Build and sign for the Chambers Apple Developer team using the Westminster scheme and a provisioning profile for the application identifier. Validate the signed archive in Xcode Organizer and distribute it to TestFlight before requesting review.
+- **Google Play** — `Westminster-Android-release-signed.aab` is the Play-format release bundle for Android API 36. Use the existing Chambers upload key to sign future updates. Upload to a test track for acceptance testing.
+- **Apple** — `Westminster-iOS-1.0.1-build-2.xcarchive.zip` contains the arm64 device archive, its dSYM and the bundled privacy manifest. Open it in Xcode Organizer to validate and distribute for the authorised Apple Developer team before requesting review.
 - **Local testing** — The debug Android APK and locally signed iPhone simulator build are for development and acceptance testing.
 - **Integrity** — Run `shasum -a 256 -c Westminster-Release-SHA256SUMS.txt` in the deliverables directory.
 
