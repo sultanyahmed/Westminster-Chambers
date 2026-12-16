@@ -69,16 +69,20 @@ fun WestminsterApp(
     publishableKey: String,
     vault: SessionVault,
     screenVault: SessionVault,
+    deletionVault: SessionVault,
     events: MobileEvents,
     notifications: () -> Unit,
     directions: (String) -> Boolean,
     openExternal: (String) -> Boolean,
+    copyEmailAddress: (String) -> Unit,
     privacyPolicyUrl: String,
     versionName: String,
 ) {
-    val graph = remember(url, publishableKey, vault, events) {
+    val graph = remember(url, publishableKey, vault, deletionVault, events) {
         koinApplication {
-            modules(module { factory { ChambersViewModel(createRepository(url, publishableKey, vault), events.token) } })
+            modules(module {
+                factory { ChambersViewModel(createRepository(url, publishableKey, vault), events.token, deletionVault) }
+            })
         }
     }
     DisposableEffect(graph) { onDispose { graph.close() } }
@@ -86,7 +90,7 @@ fun WestminsterApp(
     val state by vm.state.collectAsStateWithLifecycle()
     WestminsterTheme {
         val externalAction = LocalExternalAction provides openExternal
-        CompositionLocalProvider(externalAction) {
+        CompositionLocalProvider(externalAction, LocalCopyEmailAddress provides copyEmailAddress) {
             Surface(Modifier.fillMaxSize()) {
                 if (state.initialising) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { BrandLogo() }
@@ -275,7 +279,7 @@ fun WestminsterApp(
                                 composable("settings") {
                                     SettingsScreen(state, vm, notifications, versionName, privacy) { showTab(Tab.CONTACT) }
                                 }
-                                composable("privacy") { PrivacyScreen(complaints, regulation, privacyPolicyUrl) }
+                                composable("privacy") { PrivacyScreen(complaints, regulation, privacyPolicyUrl, state, vm) }
                             }
                         }
                     }

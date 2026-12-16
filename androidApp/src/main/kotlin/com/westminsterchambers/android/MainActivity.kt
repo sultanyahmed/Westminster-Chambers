@@ -7,6 +7,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -44,8 +46,12 @@ class MainActivity : ComponentActivity() {
             val environment = BuildConfig.SUPABASE_URL.hashCode().toUInt().toString()
             val vault = androidx.compose.runtime.remember { AndroidSessionVault(applicationContext, environment) }
             val screenVault = androidx.compose.runtime.remember { AndroidSessionVault(applicationContext, "navigation-$environment") }
+            val deletionVault = androidx.compose.runtime.remember {
+                AndroidSessionVault(applicationContext, "guest-deletion-$environment")
+            }
             WestminsterApp(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY, vault,
-                screenVault, mobileEvents, ::requestNotifications, ::openDirections, ::openExternal,
+                screenVault, deletionVault, mobileEvents, ::requestNotifications, ::openDirections, ::openExternal,
+                ::copyEmailAddress,
                 BuildConfig.APP_PRIVACY_POLICY_URL, BuildConfig.VERSION_NAME)
         }
         if (getSystemService(NotificationManager::class.java).areNotificationsEnabled()) fetchToken()
@@ -82,6 +88,10 @@ class MainActivity : ComponentActivity() {
             else -> return false
         }
         return startExternal(Intent(action, uri))
+    }
+
+    private fun copyEmailAddress(address: String) {
+        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Email address", address))
     }
 
     private fun openDirections(address: String): Boolean {

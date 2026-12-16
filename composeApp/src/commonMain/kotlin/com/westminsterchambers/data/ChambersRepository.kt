@@ -47,7 +47,12 @@ internal class ChambersRepository(
         if (client.auth.currentSessionOrNull() == null) client.auth.signInAnonymously()
     }
 
-    suspend fun chatSessionInfo() = rpc("chat_session_info").decodeAs<ChatSessionInfo>()
+    suspend fun chatSessionInfo() = rpc("chat_session_info").decodeAs<ChatSessionInfo?>()
+
+    suspend fun requestGuestDeletion() = rpc("request_guest_deletion").decodeAs<GuestDeletionRequest>()
+
+    suspend fun guestDeletionStatus(receipt: String) =
+        rpc("guest_deletion_status", "p_receipt" to receipt).decodeAs<GuestDeletionRequest?>()
 
     suspend fun submitConsultation(request: ConsultationEnquiry): Int {
         ensureChatSession()

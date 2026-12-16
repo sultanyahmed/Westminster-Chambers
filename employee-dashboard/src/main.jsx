@@ -241,7 +241,7 @@ function Workspace({ account, userId }) {
         </button>
       </div>
       <nav aria-label="Workspace sections" className="tabs">
-        {["Queue", "Assigned to me", ...(elevated ? ["Consultations"] : [])].map((tab) =>
+        {["Queue", "Assigned to me", ...(elevated ? ["Consultations", "Deletion requests"] : [])].map((tab) =>
           <button key={tab} aria-current={tab === view ? "page" : undefined} onClick={() => { setView(tab); setSelected(null); }}>{tab}</button>
         )}
         <button className="refresh" onClick={() => { setError(""); void refresh(); }}>Refresh</button>
@@ -297,8 +297,82 @@ function Workspace({ account, userId }) {
           </li>)}
         </ul>}
       </section>}
+      {elevated && view === "Deletion requests" && <DeletionRequests />}
     </main>
   </div>;
+}
+
+function DeletionRequests() {
+  const [requests, setRequests] = useState(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const revision = useRef(0);
+
+  const refresh = useCallback(async () => {
+    const ticket = ++revision.current;
+    try {
+      const rows = await rpc("staff_guest_deletion_queue");
+      if (ticket === revision.current) {
+        setRequests(rows);
+        setError("");
+      }
+    } catch {
+      if (ticket === revision.current) {
+        setRequests(null);
+        setError("Couldn’t load deletion requests. Check your access and try again.");
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+    return () => { revision.current += 1; };
+  }, [refresh]);
+
+  async function complete(event, receipt) {
+    event.preventDefault();
+    if (busy) return;
+    const data = new FormData(event.currentTarget);
+    if (data.get("verified") !== "on" || !data.get("outcome")) return;
+    setBusy(true);
+    setError("");
+    try {
+      await rpc("complete_guest_deletion", { p_receipt: receipt, p_outcome: data.get("outcome") });
+      await refresh();
+    } catch {
+      setError("Couldn’t record completion. Refresh and check that the guest account has been removed.");
+    } finally { setBusy(false); }
+  }
+
+  return <section className="panel" aria-labelledby="deletion-heading">
+    <h2 id="deletion-heading">Guest account deletion requests</h2>
+    <p>Follow the Chambers retention process before confirming an outcome. Review requests in date order.</p>
+    <button className="secondary" disabled={busy} onClick={() => void refresh()}>Refresh requests</button>
+    <ErrorMessage>{error}</ErrorMessage>
+    {requests === null && !error && <p role="status">Loading deletion requests…</p>}
+    {requests?.length === 0 && <p>No deletion requests to review.</p>}
+    {requests?.length > 0 && <ul className="rows">
+      {requests.map((row) => <li key={row.receipt}>
+        <div>
+          <strong>{row.requester ? "Awaiting deletion" : "Guest account removed"}</strong>
+          <p><time dateTime={row.created_at}>{formatTime(row.created_at)}</time></p>
+          <p>Receipt <code>{row.receipt}</code></p>
+          {row.requester && <p>Guest ID <code>{row.requester}</code></p>}
+        </div>
+        {row.requester === null && <form onSubmit={(event) => void complete(event, row.receipt)}>
+          <label>Outcome<select name="outcome" defaultValue="" required disabled={busy}>
+            <option value="" disabled>Choose outcome</option>
+            <option value="DELETED">Account and associated data deleted</option>
+            <option value="LEGAL_RECORDS_RETAINED">Account deleted, some records retained for legal reasons</option>
+          </select></label>
+          <label className="checkbox-label"><input name="verified" type="checkbox" required disabled={busy} />
+            I have verified the outcome under Chambers’ retention process.
+          </label>
+          <button className="primary" disabled={busy}>Confirm outcome to guest</button>
+        </form>}
+      </li>)}
+    </ul>}
+  </section>;
 }
 
 function Conversation({ thread, elevated, staff, ownId, onChange }) {

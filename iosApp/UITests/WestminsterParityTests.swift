@@ -84,11 +84,12 @@ final class WestminsterParityTests: XCTestCase {
         app.activate()
 
         tap("info@westminsterchambers.co.uk", in: app)
-        assertExternalHandoff(
-            app, applications: ["com.apple.mobilemail"],
-            fallback: "Set up an email app to open this address."
-        )
-        app.activate()
+        require("Email options", in: app)
+        require("Open email app", in: app)
+        tap("Copy email address", in: app)
+        require("Email address copied.", in: app)
+        tap("Request consultation in the app", in: app)
+        require("Request a consultation", in: app)
     }
 
     private func assertExternalHandoff(
@@ -130,6 +131,10 @@ final class WestminsterParityTests: XCTestCase {
         XCTAssertFalse(element("Start private chat", in: app).exists)
 
         tap("Settings", in: app)
+        XCTAssertFalse(element("Guest account and data", in: app).exists)
+        tap("Privacy, regulation and complaints", in: app, scrolls: 5)
+        require("Delete guest account and data", in: app, scrolls: 3)
+        tap("Back", in: app)
         tap("End guest session", in: app, scrolls: 5)
         tap("End session", in: app)
         tap("Back", in: app)

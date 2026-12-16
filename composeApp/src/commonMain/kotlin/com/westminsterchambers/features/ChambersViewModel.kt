@@ -2,6 +2,7 @@ package com.westminsterchambers.features
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.westminsterchambers.core.security.SessionVault
 import com.westminsterchambers.data.ChambersRepository
 import com.westminsterchambers.domain.*
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -55,13 +56,24 @@ data class ChambersState(
     val pushEnabled: Boolean = false,
 )
 
+internal data class GuestDeletionUi(
+    val receipt: String = "",
+    val request: GuestDeletionRequest? = null,
+    val busy: Boolean = false,
+    val error: String? = null,
+    val savedOnDevice: Boolean = true,
+)
+
 @OptIn(ExperimentalUuidApi::class)
 internal class ChambersViewModel(
     private val repository: ChambersRepository?,
     private val push: Flow<PushRegistration?>,
+    private val deletionVault: SessionVault,
 ) : ViewModel() {
     private val mutable = MutableStateFlow(ChambersState(repository != null, repository != null))
     val state = mutable.asStateFlow()
+    private val deletion = MutableStateFlow(GuestDeletionUi(receipt = runCatching { deletionVault.read() }.getOrNull().orEmpty()))
+    val guestDeletion = deletion.asStateFlow()
     private val refreshRequests = Channel<Unit>(Channel.CONFLATED)
     private val sync = Mutex()
     private var openId: String? = null
@@ -308,6 +320,45 @@ internal class ChambersViewModel(
         mutable.update { it.copy(profile = profile, pushEnabled = enabled) }
     }
 
+    fun requestGuestDeletion() {
+        if (!mutable.value.guestSession) return
+        updateGuestDeletion("We couldn’t confirm your request. Try again to recover the same receipt.") {
+            it.requestGuestDeletion()
+        }
+    }
+
+    fun checkGuestDeletion(receipt: String) =
+        updateGuestDeletion("We couldn’t check the request status. Please try again.") {
+            it.guestDeletionStatus(receipt)
+        }
+
+    private fun updateGuestDeletion(
+        failure: String,
+        fetch: suspend (ChambersRepository) -> GuestDeletionRequest?,
+    ) {
+        val repo = repository ?: return
+        if (deletion.value.busy) return
+        deletion.update { it.copy(busy = true, error = null) }
+        viewModelScope.launch {
+            try {
+                val request = withTimeout(15.seconds) { fetch(repo) }
+                if (request == null) {
+                    deletion.update { it.copy(error = "No request was found for that receipt. Check the receipt and try again.") }
+                } else {
+                    val saved = runCatching { deletionVault.store(request.receipt) }.isSuccess
+                    deletion.value = GuestDeletionUi(request.receipt, request, busy = true, savedOnDevice = saved)
+                }
+            } catch (e: CancellationException) {
+                if (e !is kotlinx.coroutines.TimeoutCancellationException) throw e
+                deletion.update { it.copy(error = failure) }
+            } catch (_: Exception) {
+                deletion.update { it.copy(error = failure) }
+            } finally {
+                deletion.update { it.copy(busy = false) }
+            }
+        }
+    }
+
     fun updateProfile(name: String, phone: String) = perform("We couldn’t save your profile.") { repo ->
         repo.updateProfile(name.trim(), phone.trim())
         mutable.update { it.copy(profile = it.profile?.copy(name = name.trim(), phone = phone.trim()), notice = "Profile saved.") }
@@ -343,6 +394,12 @@ internal class ChambersViewModel(
         if (mutable.value.userId != user) return
         val session = repo.chatSessionInfo()
         if (mutable.value.userId != user) return
+        if (session == null) {
+            mutable.value = ChambersState(configured = true, initialising = false,
+                notice = "This guest account is no longer available. You can start a new private chat.")
+            repo.signOut()
+            return
+        }
         if (session.signOutRequired) {
             signOutForClosedEnquiry(repo, user)
             return
@@ -377,7 +434,7 @@ internal class ChambersViewModel(
         val conversation = repo.conversation(id)
         if (openId != id || mutable.value.userId != user) return
         if (conversation == null || conversation.status == ConversationStatus.CLOSED) {
-            if (repo.chatSessionInfo().signOutRequired) {
+            if (repo.chatSessionInfo()?.signOutRequired == true) {
                 signOutForClosedEnquiry(repo, user)
                 return
             }

@@ -2,13 +2,19 @@ package com.westminsterchambers.features
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.westminsterchambers.data.PublicContent
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.westminsterchambers.core.navigation.conversationIdPattern
 import com.westminsterchambers.domain.ConsultationType
+import com.westminsterchambers.domain.GuestDeletionStatus
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -115,8 +121,60 @@ internal fun SettingsScreen(state: ChambersState, vm: ChambersViewModel, notific
     }
     TextButton(privacy) { Text("Privacy, regulation and complaints") }
     TextButton(contact) { Text("Contact support") }
-    ExternalLink("Request account closure or access to personal data", "mailto:${PublicContent.email}?subject=Account%20and%20personal%20data%20request")
     if (versionName.isNotEmpty()) {
         Text("Version $versionName", style = MaterialTheme.typography.bodySmall)
     }
+}
+
+@Composable
+internal fun GuestDeletionPanel(isGuest: Boolean, vm: ChambersViewModel) {
+    val state by vm.guestDeletion.collectAsStateWithLifecycle()
+    var confirm by remember { mutableStateOf(false) }
+    var lookup by remember(state.receipt) { mutableStateOf(state.receipt) }
+    Panel {
+        Heading("Guest account and data")
+        Text("Guest accounts and their app records are scheduled for deletion 90 days after creation. If Chambers needs to retain records for legal reasons, it handles them separately.")
+        if (isGuest) {
+            SecondaryAction("Delete guest account and data", !state.busy) { confirm = true }
+        }
+        state.request?.let { request ->
+            val detail = when (request.status) {
+                GuestDeletionStatus.PENDING -> "Request received. Chambers will review it and normally respond within one month."
+                GuestDeletionStatus.DELETED -> "Chambers has confirmed deletion of your guest account and associated data."
+                GuestDeletionStatus.LEGAL_RECORDS_RETAINED ->
+                    "Chambers has deleted your guest account. Some records have been retained for legal reasons. Contact Chambers with your receipt if you need details."
+            }
+            Text(detail, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+        if (state.receipt.isNotEmpty()) {
+            Text(if (state.savedOnDevice) "Receipt saved on this device. Keep a copy to check the outcome after signing out."
+                else "Keep a copy of this receipt. It could not be saved on this device.")
+            SelectionContainer { Text(state.receipt) }
+        } else if (!isGuest) {
+            Text("Enter your receipt to check a deletion request. If you ended your guest session before submitting a request, contact Chambers for help.")
+        }
+        OutlinedTextField(
+            lookup, { lookup = it.trim().take(36) }, Modifier.fillMaxWidth(),
+            label = { Text("Deletion receipt") }, singleLine = true, enabled = !state.busy,
+        )
+        SecondaryAction("Check deletion status", !state.busy && conversationIdPattern.matches(lookup)) {
+            vm.checkGuestDeletion(lookup)
+        }
+        if (state.busy) Text("Contacting Chambers…", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        state.error?.let { Text(it, color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+    }
+    if (confirm && isGuest) AlertDialog(
+        onDismissRequest = { confirm = false },
+        title = { Text("Delete your guest account and data?") },
+        text = {
+            Text("Chambers will review your request and delete your guest account and associated data, including chat history, except where there is a lawful reason to retain records. You can use your receipt to check the outcome after your guest session ends.")
+        },
+        confirmButton = {
+            TextButton({ confirm = false; vm.requestGuestDeletion() }, enabled = !state.busy) {
+                Text("Submit deletion request")
+            }
+        },
+        dismissButton = { TextButton({ confirm = false }) { Text("Cancel") } },
+    )
 }

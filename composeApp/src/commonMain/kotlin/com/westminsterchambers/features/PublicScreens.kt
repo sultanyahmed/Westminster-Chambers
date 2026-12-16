@@ -23,9 +23,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.westminsterchambers.core.theme.WestminsterColours as C
@@ -237,7 +239,7 @@ internal fun ContactScreen(
     Panel {
         Heading("Telephone and email")
         PublicContent.phones.forEach { (label, number) -> ExternalLink(label, "tel:$number") }
-        ExternalLink(PublicContent.email, "mailto:${PublicContent.email}")
+        EmailLink(PublicContent.email, "mailto:${PublicContent.email}", book)
     }
     PublicContent.addresses.forEachIndexed { index, address ->
         var issue by remember { mutableStateOf(false) }
@@ -261,16 +263,51 @@ internal fun ContactScreen(
 }
 
 internal val LocalExternalAction = staticCompositionLocalOf<(String) -> Boolean> { { false } }
+internal val LocalCopyEmailAddress = staticCompositionLocalOf<(String) -> Unit> { {} }
+
+@Composable
+private fun EmailLink(label: String, url: String, requestConsultation: (() -> Unit)? = null) {
+    val open = LocalExternalAction.current
+    val copy = LocalCopyEmailAddress.current
+    val address = url.removePrefix("mailto:").substringBefore('?')
+    var showOptions by remember(url) { mutableStateOf(false) }
+    var feedback by remember(url) { mutableStateOf<String?>(null) }
+    TextButton({ feedback = null; showOptions = true }, Modifier.heightIn(min = 48.dp)) { Text(label) }
+    if (showOptions) AlertDialog(
+        onDismissRequest = { showOptions = false },
+        title = { Text("Email options") },
+        text = {
+            Column {
+                Text(address)
+                TextButton({
+                    if (open(url)) showOptions = false
+                    else feedback = "Copy the address to use it in webmail or another email app."
+                }) { Text("Open email app") }
+                requestConsultation?.let { request ->
+                    TextButton({ showOptions = false; request() }) { Text("Request consultation in the app") }
+                }
+                feedback?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+            }
+        },
+        confirmButton = {
+            TextButton({ copy(address); feedback = "Email address copied." }) { Text("Copy email address") }
+        },
+        dismissButton = { TextButton({ showOptions = false }) { Text("Close") } },
+    )
+}
 
 @Composable
 internal fun ExternalLink(label: String, url: String) {
+    if (url.startsWith("mailto:")) {
+        EmailLink(label, url)
+        return
+    }
     val open = LocalExternalAction.current
     var issue by remember(url) { mutableStateOf(false) }
     TextButton({ issue = !open(url) }, Modifier.heightIn(min = 48.dp)) { Text(label) }
     if (issue) Text(
         when {
             url.startsWith("tel:") -> "No phone app is available to open this number."
-            url.startsWith("mailto:") -> "Set up an email app to open this address."
             else -> "Your device could not open this link."
         },
         color = MaterialTheme.colorScheme.error,
@@ -278,13 +315,20 @@ internal fun ExternalLink(label: String, url: String) {
 }
 
 @Composable
-internal fun PrivacyScreen(complaints: () -> Unit, regulation: () -> Unit, privacyPolicyUrl: String) = Page {
+internal fun PrivacyScreen(
+    complaints: () -> Unit,
+    regulation: () -> Unit,
+    privacyPolicyUrl: String,
+    state: ChambersState,
+    vm: ChambersViewModel,
+) = Page {
     Heading("Privacy, regulation and complaints", true)
     Panel {
         Heading("How this app handles information")
         Text("Guest chat uses a temporary session stored securely on this device. You and the assigned Chambers representative can open the conversation. The consultation form sends your details to the Chambers inbox so the clerks can respond.")
-        Text("Avoid including unnecessary sensitive information. Optional notifications contain general alerts. Contact the clerks to request access, correction or deletion of personal data. Chambers will review requests in line with its legal and retention obligations.")
+        Text("Avoid including unnecessary sensitive information. Optional notifications contain general alerts. You can request deletion of your guest account below. Contact the clerks for access, correction or other personal data requests.")
     }
+    if (state.configured) GuestDeletionPanel(state.guestSession, vm)
     if (privacyPolicyUrl.startsWith("https://")) ExternalLink("App privacy policy", privacyPolicyUrl)
     SecondaryAction("Complaints handling policy", action = complaints)
     SecondaryAction("Regulatory information", action = regulation)

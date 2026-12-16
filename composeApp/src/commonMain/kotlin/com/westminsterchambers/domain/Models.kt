@@ -19,6 +19,12 @@ enum class ConversationStatus(val label: String, val detail: String) {
 enum class Sender { CLIENT, BOT, EMPLOYEE, SYSTEM }
 
 @Serializable
+enum class GuestDeletionStatus { PENDING, DELETED, LEGAL_RECORDS_RETAINED }
+
+@Serializable
+data class GuestDeletionRequest(val receipt: String, val status: GuestDeletionStatus)
+
+@Serializable
 data class PracticeArea(val id: String, val slug: String, val title: String, val description: String)
 
 @Serializable

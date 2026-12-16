@@ -1,11 +1,11 @@
-# Westminster Chambers 1.0.1 store release
+# Westminster Chambers 1.0.3 store release
 
-The Android and iOS application identifier is `com.westminsterchambers`. Android version code and iOS build number are both 2. Mobile builds use the existing Westminster Chambers Supabase project.
+The Android and iOS application identifier is `com.westminsterchambers`. Android version code and iOS build number are both 4. Mobile builds use the existing Westminster Chambers Supabase project.
 
 ## Files and submission
 
 - **Google Play** — `Westminster-Android-release-signed.aab` is the Play-format release bundle for Android API 36. Use the existing Chambers upload key to sign future updates. Upload to a test track for acceptance testing.
-- **Apple** — `Westminster-iOS-1.0.1-build-2.xcarchive.zip` contains the arm64 device archive, its dSYM and the bundled privacy manifest. Open it in Xcode Organizer to validate and distribute for the authorised Apple Developer team before requesting review.
+- **Apple** — `Westminster-iOS-1.0.3-build-4.xcarchive.zip` contains the arm64 device archive, its dSYM and the bundled privacy manifest. Open it in Xcode Organizer to validate and distribute for the authorised Apple Developer team before requesting review.
 - **Local testing** — The debug Android APK and locally signed iPhone simulator build are for development and acceptance testing.
 - **Integrity** — Run `shasum -a 256 -c Westminster-Release-SHA256SUMS.txt` in the deliverables directory.
 
@@ -26,7 +26,7 @@ See the [build, signing and deployment instructions](https://github.com/sultanya
 - Check both offices’ map handoffs, dialler, default email app, guest enrolment and logout on supported devices. Use synthetic enquiries for staff and client messaging.
 - Configure production APNs and Firebase and verify the notification flows. Check the remote dispatch scheduler and token invalidation.
 - Validate receipt in the consultation inbox during an approved delivery test. The automated transport tests stop before sending email.
-- Confirm the account-deletion workflow, operator responsibilities and legally required retention periods with Chambers. Apple requires an in-app way to initiate deletion of guest accounts. Review the current Settings support route against that requirement before submission. [Apple account deletion guidance](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion/)
+- Check the guest deletion workflow under **Privacy, regulation and complaints** and verify the staff outcome against the live retention policy. [Guest deletion operations](GUEST_DELETION.md) · [Apple account deletion guidance](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion/)
 - Approve the listing copy, screenshots and official artwork for distribution. Complete the store questionnaires and policy disclosures in the respective developer accounts. Generate the iOS privacy report in Xcode Organizer and compare it with the App Store Connect disclosures.
 
 ## Draft store listing

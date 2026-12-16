@@ -44,7 +44,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let versionName = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         let controller = MainViewControllerKt.mainViewController(
             url: "https://\(host)", key: key, vault: KeychainVault(account: host),
-            screenVault: KeychainVault(account: "navigation-\(host)"), events: appDelegate.events,
+            screenVault: KeychainVault(account: "navigation-\(host)"),
+            deletionVault: KeychainVault(account: "guest-deletion-\(host)"), events: appDelegate.events,
             notifications: { [weak appDelegate] in appDelegate?.requestNotifications() },
             directions: { address in
                 var components = URLComponents()
@@ -60,6 +61,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 return KotlinBoolean(bool: components.url.map(Self.open) ?? false)
             },
             openExternal: { value in KotlinBoolean(bool: URL(string: value).map(Self.open) ?? false) },
+            copyEmailAddress: { address in UIPasteboard.general.string = address },
             privacyPolicyUrl: privacyPolicy,
             versionName: versionName
         )

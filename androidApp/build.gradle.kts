@@ -23,8 +23,8 @@ android {
         applicationId = "com.westminsterchambers"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 4
+        versionName = "1.0.3"
         buildConfigField("String", "SUPABASE_URL", setting("SUPABASE_URL", "https://mchyrpiryedhqftgqoyk.supabase.co"))
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", setting("SUPABASE_PUBLISHABLE_KEY"))
         buildConfigField("String", "APP_PRIVACY_POLICY_URL", setting("APP_PRIVACY_POLICY_URL", "https://sultanyahmed.github.io/Westminster-Chambers/"))
