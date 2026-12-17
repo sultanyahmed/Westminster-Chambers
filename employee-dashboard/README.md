@@ -8,6 +8,8 @@ Provision a Chambers-approved Auth user with a confirmed email and managed passw
 
 Only the assigned employee can read the private message thread. The staff queue includes the waiting summary. Supervisors can transfer a conversation, which removes access for the previous assignee. See the [API contract](../shared-contracts/STAFF_DASHBOARD_INTEGRATION.md).
 
+In **Assigned to me**, open a closed enquiry and choose **Archive closed enquiry** to remove it from **Current**. Use **Archived** to view it or restore it. The conversation, messages and retention schedule are preserved. Apply `20261217211500_staff_enquiry_archive.sql` before deploying a dashboard version that uses the archive.
+
 ## Cloudflare Pages
 
 The production dashboard is available at [westminster-chambers-staff.pages.dev](https://westminster-chambers-staff.pages.dev/).

@@ -166,18 +166,25 @@ function Workspace({ account, userId }) {
   const [staff, setStaff] = useState([]);
   const [available, setAvailable] = useState(false);
   const [selected, setSelected] = useState(null);
+  const [showArchived, setShowArchived] = useState(false);
   const [loading, setLoading] = useState(true);
   const [action, setAction] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const revision = useRef(0);
 
   const refresh = useCallback(async () => {
     const ticket = ++revision.current;
     try {
+      const ownAssignments = client.from("conversation_assignments")
+        .select("conversation:conversations(id, subject, status, updated_at, representative, enquirer_name)")
+        .eq("employee_id", account.id).is("unassigned_at", null);
+      const filteredAssignments = showArchived
+        ? ownAssignments.not("archived_at", "is", null)
+        : ownAssignments.is("archived_at", null);
       const [waiting, own, practice, requests, directory, employee] = await Promise.all([
-        rpc("waiting_queue"), client.from("conversation_assignments")
-          .select("*, conversation:conversations(id, subject, status, updated_at, representative, enquirer_name)")
-          .eq("employee_id", account.id).is("unassigned_at", null).order("assigned_at", { ascending: false }).limit(100).then(read),
+        rpc("waiting_queue"),
+        filteredAssignments.order(showArchived ? "archived_at" : "assigned_at", { ascending: false }).limit(100).then(read),
         client.from("practice_areas").select("id,title").then(read),
         elevated ? client.from("appointment_requests").select("*").order("created_at", { ascending: false }).limit(100).then(read) : [],
         elevated ? rpc("staff_directory") : [],
@@ -203,7 +210,7 @@ function Workspace({ account, userId }) {
     } finally {
       if (ticket === revision.current) setLoading(false);
     }
-  }, [account.id, elevated]);
+  }, [account.id, elevated, showArchived]);
 
   useEffect(() => {
     void refresh();
@@ -214,17 +221,60 @@ function Workspace({ account, userId }) {
     return () => { revision.current += 1; clearInterval(timer); void client.removeChannel(channel); };
   }, [refresh, userId]);
 
-  async function mutate(task, after) {
+  async function mutate(task, after, errorMessage) {
     if (action) return;
     setAction(true);
     setError("");
+    setNotice("");
     try {
       await task();
       await refresh();
       after?.();
-    } catch {
-      setError("The change could not be completed. Refresh the workspace and try again.");
+    } catch (problem) {
+      setError(errorMessage?.(problem) ?? "The change could not be completed. Refresh the workspace and try again.");
     } finally { setAction(false); }
+  }
+
+  function acceptEnquiry(id) {
+    return mutate(async () => {
+      try {
+        await rpc("accept_conversation", { p_conversation: id });
+      } catch (problem) {
+        if (problem?.code !== "PT409") throw problem;
+        const mine = read(await client.from("conversation_assignments")
+          .select("conversation:conversations!inner(id)")
+          .eq("employee_id", account.id).eq("conversation_id", id).is("unassigned_at", null)
+          .in("conversation.status", ["AGENT_ASSIGNED", "ACTIVE"]).maybeSingle());
+        if (!mine?.conversation) {
+          await refresh();
+          throw problem;
+        }
+      }
+    }, () => {
+      setView("Assigned to me");
+      setShowArchived(false);
+      setSelected(id);
+    }, (problem) => problem?.code === "PT409"
+      ? "This enquiry is no longer waiting. The queue has been refreshed."
+      : "Couldn’t accept this enquiry. Check your connection and staff access, then try again.");
+  }
+
+  function archiveEnquiry(id) {
+    const archive = !showArchived;
+    return mutate(
+      () => rpc("set_assigned_enquiry_archived", { p_conversation: id, p_archived: archive }),
+      () => {
+        setSelected(null);
+        setNotice(archive ? "Closed enquiry moved to Archived." : "Closed enquiry restored to Assigned to me.");
+      },
+      () => "Couldn’t update the archive. Only closed enquiries assigned to you can be archived or restored.",
+    );
+  }
+
+  function changeArchiveFilter(archived) {
+    setSelected(null);
+    setAssigned([]);
+    setShowArchived(archived);
   }
 
   const thread = assigned.find((row) => row.id === selected);
@@ -242,11 +292,17 @@ function Workspace({ account, userId }) {
       </div>
       <nav aria-label="Workspace sections" className="tabs">
         {["Queue", "Assigned to me", ...(elevated ? ["Consultations", "Deletion requests"] : [])].map((tab) =>
-          <button key={tab} aria-current={tab === view ? "page" : undefined} onClick={() => { setView(tab); setSelected(null); }}>{tab}</button>
+          <button key={tab} aria-current={tab === view ? "page" : undefined} onClick={() => {
+            setView(tab);
+            setSelected(null);
+            setNotice("");
+            if (tab !== "Assigned to me" && showArchived) changeArchiveFilter(false);
+          }}>{tab}</button>
         )}
         <button className="refresh" onClick={() => { setError(""); void refresh(); }}>Refresh</button>
       </nav>
       <ErrorMessage>{error}</ErrorMessage>
+      {notice && <p role="status">{notice}</p>}
       {loading ? <p role="status">Loading the workspace…</p> : null}
       {!loading && view === "Queue" &&
         <section className="panel" aria-label="Waiting enquiries">
@@ -255,17 +311,20 @@ function Workspace({ account, userId }) {
             {queue.map((row) => <li key={row.id}>
               <div><strong>{row.subject}</strong><p>{areas[row.practice_area_id] ?? "General enquiry"} · {row.urgency ?? "Urgency not specified"}</p>
                 <time dateTime={row.queued_at}>{formatTime(row.queued_at)}</time></div>
-              <button className="primary" disabled={action} onClick={() => void mutate(
-                () => rpc("accept_conversation", { p_conversation: row.id }),
-                () => { setView("Assigned to me"); setSelected(row.id); },
-              )}>Accept enquiry</button>
+              <button className="primary" disabled={action} onClick={() => void acceptEnquiry(row.id)}>Accept enquiry</button>
             </li>)}
           </ul>}
         </section>
       }
       {!loading && view === "Assigned to me" && <div className="columns">
         <section className="panel" aria-label="Assigned conversations"><h2>Assigned to me</h2>
-          {assigned.length === 0 ? <p>No conversations are assigned to you.</p> : <ul className="rows">
+          <div className="tabs" role="group" aria-label="Assigned enquiry filter">
+            <button aria-current={!showArchived ? "true" : undefined} disabled={action}
+              onClick={() => showArchived && changeArchiveFilter(false)}>Current</button>
+            <button aria-current={showArchived ? "true" : undefined} disabled={action}
+              onClick={() => !showArchived && changeArchiveFilter(true)}>Archived</button>
+          </div>
+          {assigned.length === 0 ? <p>{showArchived ? "No closed enquiries have been archived." : "No conversations are assigned to you."}</p> : <ul className="rows">
             {assigned.map((row) => <li key={row.id}>
               <button className="thread-link" aria-current={selected === row.id ? "true" : undefined} onClick={() => setSelected(row.id)}>
                 <strong>{row.subject}</strong><span>{statusLabels[row.status]} · {formatTime(row.updated_at)}</span>
@@ -274,7 +333,8 @@ function Workspace({ account, userId }) {
           </ul>}
         </section>
         {thread ? <Conversation key={thread.id} thread={thread} elevated={elevated} staff={staff} ownId={account.id}
-          onChange={refresh} /> : <section className="panel"><p>Select a conversation to read and reply.</p></section>}
+          onChange={refresh} archived={showArchived} archiving={action} onArchive={() => void archiveEnquiry(thread.id)} />
+          : <section className="panel"><p>Select an enquiry to view it.</p></section>}
       </div>}
       {!loading && view === "Consultations" && <section className="panel">
         <h2>Consultation appointments</h2>
@@ -375,7 +435,7 @@ function DeletionRequests() {
   </section>;
 }
 
-function Conversation({ thread, elevated, staff, ownId, onChange }) {
+function Conversation({ thread, elevated, staff, ownId, onChange, archived, archiving, onArchive }) {
   const [messages, setMessages] = useState([]);
   const [answers, setAnswers] = useState([]);
   const [history, setHistory] = useState(false);
@@ -484,6 +544,11 @@ function Conversation({ thread, elevated, staff, ownId, onChange }) {
         <button className="secondary" disabled={!destination || sending}
           onClick={() => void operation("transfer_conversation", { p_employee: destination })}>Transfer</button>
       </>}
+    </div>}
+    {thread.status === "CLOSED" && <div className="thread-actions">
+      <button className="secondary" disabled={sending || archiving} onClick={onArchive}>
+        {archived ? "Restore to current enquiries" : "Archive closed enquiry"}
+      </button>
     </div>}
   </section>;
 }

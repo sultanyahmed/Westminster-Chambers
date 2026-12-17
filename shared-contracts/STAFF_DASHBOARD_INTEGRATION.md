@@ -13,6 +13,7 @@ Provision a verified Auth identity through Chambers-administered onboarding, add
 | Transfer | `transfer_conversation(p_conversation,p_employee)` requires SUPERVISOR or ADMIN and an active, role-bearing destination. Provide the destination’s trusted employee UUID. |
 | Transfer destinations | `staff_directory()` gives supervisors and admins active role-bearing employee UUIDs, names and availability. |
 | Close | `close_conversation(p_conversation)` permits the assignee or supervisor/admin. The final assignee retains read access according to RLS. |
+| Archive or restore | `set_assigned_enquiry_archived(p_conversation,p_archived)` requires MFA and the final assignment to the signed-in employee. It changes the assignment's `archived_at` only after closure. Each transition is audited and retries are safe. The Current list uses a null timestamp and the Archived list uses a recorded timestamp. |
 | Consultations | Read `appointment_requests` as SUPERVISOR or ADMIN. `update_appointment_status(p_id,p_status)` verifies each transition. |
 | Availability | `set_employee_availability(p_available)` records staff preference for workflow use. |
 | Realtime | Join private `staff:changes` and refetch authorised records on `changed` and reconnect. |
