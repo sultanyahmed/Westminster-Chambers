@@ -34,7 +34,9 @@ for (const invalid of [{ name: " " }, { phone: "" }, { phone: "+()" }, { practic
   assert.equal((await handler(request({ ...input, ...invalid }))).status, 400);
 }
 assert.deepEqual(calls, []);
-assert.equal((await handler(request(input))).status, 200);
+const accepted = await handler(request(input));
+assert.equal(accepted.status, 200);
+assert.deepEqual(await accepted.json(), { code: "accepted" });
 assert.deepEqual(calls.map((call) => call.url), [
   "https://project.example.invalid/auth/v1/user",
   "https://project.example.invalid/rest/v1/rpc/reserve_consultation_email",
@@ -43,7 +45,12 @@ assert.deepEqual(calls.map((call) => call.url), [
 const mail = JSON.parse(calls[2].init.body);
 assert.deepEqual(mail.to, ["info@westminsterchambers.co.uk"]);
 assert.equal(mail.reply_to, input.email);
+for (const detail of [input.name, input.phone, input.email, "Family Law", input.message]) {
+  assert.ok(mail.text.includes(detail));
+}
 assert.equal(calls[2].init.headers["Idempotency-Key"], `wc-consultation/${input.id}`);
 providerStatus = 503;
-assert.equal((await handler(request(input))).status, 503);
+const unavailable = await handler(request(input));
+assert.equal(unavailable.status, 503);
+assert.deepEqual(await unavailable.json(), { code: "delivery_unavailable" });
 console.log("Consultation validation, recipient, retry key and provider failure handling passed with stubbed transport.");

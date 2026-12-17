@@ -12,7 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.westminsterchambers.core.theme.WestminsterColours as C
 import com.westminsterchambers.core.theme.WestminsterSpacing as S
 import com.westminsterchambers.domain.*
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -49,12 +48,14 @@ internal fun InboxScreen(state: ChambersState, vm: ChambersViewModel, open: (Str
                 item { Text("You have not started any conversations yet.") }
             }
             items(state.inbox, key = Conversation::id) { c ->
-                ElevatedCard({ open(c.id) }, Modifier.fillMaxWidth(), colors = CardDefaults.elevatedCardColors(containerColor = C.Paper)) {
+                ElevatedCard({ open(c.id) }, Modifier.fillMaxWidth(),
+                    colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(c.subject, style = MaterialTheme.typography.titleMedium)
-                        Text(c.status.label + if (c.unread) " · New reply" else "", color = C.Link)
+                        Text(c.status.label + if (c.unread) " · New reply" else "", color = MaterialTheme.colorScheme.primary)
                         c.preview?.let { Text(it, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
-                        Text(utcLabel(c.updatedAt), style = MaterialTheme.typography.bodySmall, color = C.SecondaryText)
+                        Text(utcLabel(c.updatedAt), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -119,7 +120,7 @@ internal fun EnquiryDetails(state: ChambersState, preferred: String?, proceed: (
             }
         }
     }
-    selected?.let { Text(it.description, color = C.SecondaryText) }
+    selected?.let { Text(it.description, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     PrimaryAction("Continue", name.isNotBlank() && selected != null && !state.busy) {
         selected?.let { proceed(name.trim(), it.slug) }
     }
@@ -214,9 +215,9 @@ private fun LiveScreen(conversation: Conversation, state: ChambersState, vm: Cha
             Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Heading(conversation.subject)
                 Text(conversation.representative ?: "Westminster Chambers", style = MaterialTheme.typography.titleMedium)
-                Text(conversation.status.detail, color = C.SecondaryText)
+                Text(conversation.status.detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            HorizontalDivider(color = C.Border)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, contentPadding = PaddingValues(vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (state.moreMessages) item("history") { SecondaryAction("Load earlier messages", !state.busy, vm::olderMessages) }
@@ -255,11 +256,13 @@ private fun LiveScreen(conversation: Conversation, state: ChambersState, vm: Cha
 @Composable
 private fun Bubble(sender: String, body: String, isClient: Boolean, detail: String? = null) {
     Box(Modifier.fillMaxWidth(), contentAlignment = if (isClient) Alignment.CenterEnd else Alignment.CenterStart) {
-        Column(Modifier.fillMaxWidth(.87f).background(if (isClient) C.Tint else C.Paper, MaterialTheme.shapes.medium)
+        val colours = MaterialTheme.colorScheme
+        val background = if (isClient) colours.primaryContainer else colours.surfaceVariant
+        Column(Modifier.fillMaxWidth(.87f).background(background, MaterialTheme.shapes.medium)
             .padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(sender, style = MaterialTheme.typography.labelMedium, color = C.Link)
+            Text(sender, style = MaterialTheme.typography.labelMedium, color = colours.primary)
             Text(body, style = MaterialTheme.typography.bodyMedium)
-            detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = C.SecondaryText) }
+            detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colours.onSurfaceVariant) }
         }
     }
 }

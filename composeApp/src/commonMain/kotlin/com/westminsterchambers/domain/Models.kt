@@ -107,13 +107,3 @@ data class ChatSessionInfo(
     @SerialName("expires_at") val expiresAt: String? = null,
     @SerialName("sign_out_required") val signOutRequired: Boolean = false,
 )
-
-@Serializable
-data class ConsultationEnquiry(
-    val id: String,
-    val name: String,
-    val phone: String,
-    val email: String,
-    val practice: String,
-    val message: String,
-)

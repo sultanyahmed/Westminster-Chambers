@@ -168,17 +168,6 @@ internal class ChambersViewModel(
             }
         }
 
-    suspend fun submitConsultation(request: ConsultationEnquiry): Int =
-        withTimeout(25.seconds) {
-            if (closureSignOut?.isActive == true) return@withTimeout 503
-            try {
-                repository?.submitConsultation(request) ?: 503
-            } catch (e: AuthRestException) {
-                if (e.errorCode != AuthErrorCode.AnonymousProviderDisabled) throw e
-                503
-            }
-        }
-
     fun signOut() = perform("Sign-out could not be completed. Try again.") { repo ->
         val online = repo.signOut()
         mutable.update {

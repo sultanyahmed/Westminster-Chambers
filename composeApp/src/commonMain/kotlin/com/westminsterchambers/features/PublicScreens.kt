@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -57,8 +58,11 @@ internal fun Heading(text: String, large: Boolean = false) {
 
 @Composable
 internal fun BrandLogo(modifier: Modifier = Modifier) {
+    val logoBackground = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
+        Modifier.background(C.White, MaterialTheme.shapes.small).padding(6.dp)
+    } else Modifier
     Image(painterResource(Res.drawable.chambers_logo), "Westminster Chambers Barrister",
-        modifier.widthIn(max = 260.dp).aspectRatio(592f / 123f), contentScale = ContentScale.Fit)
+        modifier.widthIn(max = 260.dp).then(logoBackground).aspectRatio(592f / 123f), contentScale = ContentScale.Fit)
 }
 
 @Composable
@@ -75,8 +79,8 @@ internal fun SecondaryAction(label: String, enabled: Boolean = true, action: () 
 
 @Composable
 internal fun Panel(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().background(C.Paper, MaterialTheme.shapes.medium)
-        .border(1.dp, C.Border, MaterialTheme.shapes.medium).padding(16.dp),
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
+        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
 }
 
@@ -158,23 +162,25 @@ private fun serviceIcon(slug: String): ImageVector = when (slug) {
 @Composable
 private fun ServiceCard(service: ServiceInfo, action: () -> Unit) {
     val shape = MaterialTheme.shapes.medium
-    Row(Modifier.fillMaxWidth().clip(shape).background(C.Paper).border(1.dp, C.Border, shape)
+    Row(Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceVariant)
+        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
         .clickable(role = Role.Button, onClick = action).testTag("service-${service.slug}").padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(42.dp).background(C.Tint, MaterialTheme.shapes.small), contentAlignment = Alignment.Center) {
-            Icon(serviceIcon(service.slug), null, tint = C.Link)
+        Box(Modifier.size(42.dp).background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.small),
+            contentAlignment = Alignment.Center) {
+            Icon(serviceIcon(service.slug), null, tint = MaterialTheme.colorScheme.primary)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(service.title, style = MaterialTheme.typography.titleMedium)
-            Text(service.introduction, color = C.SecondaryText)
+            Text(service.introduction, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = C.Link)
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.primary)
     }
 }
 
 @Composable
 internal fun ServiceScreen(service: ServiceInfo, book: () -> Unit, talk: () -> Unit) = Page {
-    Icon(serviceIcon(service.slug), null, Modifier.size(40.dp), tint = C.Link)
+    Icon(serviceIcon(service.slug), null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
     Heading(service.title, large = true)
     Text(service.introduction, style = MaterialTheme.typography.bodyLarge)
     Panel {

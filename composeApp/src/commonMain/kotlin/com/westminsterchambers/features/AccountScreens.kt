@@ -1,12 +1,15 @@
 package com.westminsterchambers.features
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -82,9 +85,27 @@ private fun Choice(label: String, selected: Boolean, choose: () -> Unit) {
 }
 
 @Composable
-internal fun SettingsScreen(state: ChambersState, vm: ChambersViewModel, notifications: () -> Unit,
-                            versionName: String, privacy: () -> Unit, contact: () -> Unit) = Page {
+internal fun SettingsScreen(
+    state: ChambersState,
+    vm: ChambersViewModel,
+    notifications: () -> Unit,
+    versionName: String,
+    darkMode: Boolean,
+    onDarkModeChanged: (Boolean) -> Unit,
+    privacy: () -> Unit,
+    contact: () -> Unit,
+) = Page {
     Heading("Settings", true)
+    Panel {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .toggleable(darkMode, role = Role.Switch, onValueChange = onDarkModeChanged),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Dark mode", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Switch(checked = darkMode, onCheckedChange = null)
+        }
+    }
     if (state.userId != null) {
         LaunchedEffect(state.userId) { vm.loadSettings() }
         state.profile?.let { profile ->

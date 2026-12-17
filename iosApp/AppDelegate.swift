@@ -1,6 +1,7 @@
 import Chambers
 import UIKit
 import UserNotifications
+import WebKit
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -34,6 +35,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
     private var privacyCover: UIView?
+    private static let darkModeKey = "westminster.darkMode"
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene,
@@ -42,6 +44,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let key = Bundle.main.object(forInfoDictionaryKey: "WestminsterSupabaseKey") as? String ?? ""
         let privacyPolicy = Bundle.main.object(forInfoDictionaryKey: "WestminsterPrivacyPolicy") as? String ?? ""
         let versionName = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        let darkMode = UserDefaults.standard.bool(forKey: Self.darkModeKey)
         let controller = MainViewControllerKt.mainViewController(
             url: "https://\(host)", key: key, vault: KeychainVault(account: host),
             screenVault: KeychainVault(account: "navigation-\(host)"),
@@ -62,10 +65,20 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             },
             openExternal: { value in KotlinBoolean(bool: URL(string: value).map(Self.open) ?? false) },
             copyEmailAddress: { address in UIPasteboard.general.string = address },
+            openConsultationForm: { [weak self] value, script in
+                KotlinBoolean(bool: self?.openConsultationForm(value, script: script) ?? false)
+            },
             privacyPolicyUrl: privacyPolicy,
-            versionName: versionName
+            versionName: versionName,
+            initialDarkMode: darkMode,
+            saveDarkMode: { [weak self] enabled in
+                let darkMode = enabled.boolValue
+                UserDefaults.standard.set(darkMode, forKey: SceneDelegate.darkModeKey)
+                self?.window?.overrideUserInterfaceStyle = darkMode ? .dark : .light
+            }
         )
         let appWindow = UIWindow(windowScene: windowScene)
+        appWindow.overrideUserInterfaceStyle = darkMode ? .dark : .light
         appWindow.rootViewController = controller
         appWindow.makeKeyAndVisible()
         window = appWindow
@@ -87,7 +100,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let window, privacyCover == nil else { return }
         let cover = UIView(frame: window.bounds)
         cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        cover.backgroundColor = .white
+        cover.backgroundColor = .systemBackground
         window.addSubview(cover)
         privacyCover = cover
     }
@@ -102,6 +115,68 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
               UIApplication.shared.canOpenURL(url) else { return false }
         UIApplication.shared.open(url)
         return true
+    }
+
+    private func openConsultationForm(_ value: String, script: String) -> Bool {
+        guard let url = URL(string: value), ConsultationFormController.isChambersURL(url),
+              let root = window?.rootViewController, root.presentedViewController == nil else { return false }
+        let form = ConsultationFormController(url: url, requiredFieldsScript: script)
+        root.present(UINavigationController(rootViewController: form), animated: true)
+        return true
+    }
+}
+
+private final class ConsultationFormController: UIViewController, WKNavigationDelegate {
+    private let url: URL
+    private let configuration = WKWebViewConfiguration()
+
+    static func isChambersURL(_ url: URL) -> Bool {
+        url.scheme == "https" && url.host == "westminsterchambers.com"
+    }
+
+    init(url: URL, requiredFieldsScript: String) {
+        self.url = url
+        configuration.websiteDataStore = .nonPersistent()
+        configuration.userContentController.addUserScript(
+            WKUserScript(source: requiredFieldsScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+        )
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Use init(url:requiredFieldsScript:)") }
+
+    override func loadView() {
+        let browser = WKWebView(frame: .zero, configuration: configuration)
+        browser.navigationDelegate = self
+        view = browser
+        navigationItem.title = "Request a consultation"
+        navigationItem.leftBarButtonItem = UIBarButtonItem(
+            title: "Back to Chambers", style: .plain, target: self, action: #selector(closeForm)
+        )
+        browser.load(URLRequest(url: url))
+    }
+
+    @objc private func closeForm() { dismiss(animated: true) }
+
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        if action.targetFrame?.isMainFrame == false {
+            decisionHandler(.allow)
+            return
+        }
+        decisionHandler(action.request.url.map(Self.isChambersURL) == true ? .allow : .cancel)
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        if (error as NSError).code == NSURLErrorCancelled { return }
+        let alert = UIAlertController(title: "The Chambers form could not be loaded",
+                                      message: "Check your connection and try again.", preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Try again", style: .default) { _ in
+            webView.load(URLRequest(url: self.url))
+        })
+        alert.addAction(UIAlertAction(title: "Back to Chambers", style: .cancel) { _ in self.closeForm() })
+        present(alert, animated: true)
     }
 }
 

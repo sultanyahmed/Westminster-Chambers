@@ -23,8 +23,8 @@ android {
         applicationId = "com.westminsterchambers"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = 6
+        versionName = "1.0.5"
         buildConfigField("String", "SUPABASE_URL", setting("SUPABASE_URL", "https://mchyrpiryedhqftgqoyk.supabase.co"))
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", setting("SUPABASE_PUBLISHABLE_KEY"))
         buildConfigField("String", "APP_PRIVACY_POLICY_URL", setting("APP_PRIVACY_POLICY_URL", "https://sultanyahmed.github.io/Westminster-Chambers/"))
@@ -54,4 +54,6 @@ dependencies {
     implementation(project(":composeApp"))
     implementation(libs.activity)
     implementation(libs.firebase)
+    implementation(libs.foundation)
+    implementation(libs.material3)
 }

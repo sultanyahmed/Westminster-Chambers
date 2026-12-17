@@ -75,8 +75,11 @@ fun WestminsterApp(
     directions: (String) -> Boolean,
     openExternal: (String) -> Boolean,
     copyEmailAddress: (String) -> Unit,
+    openConsultationForm: (String, String) -> Boolean,
     privacyPolicyUrl: String,
     versionName: String,
+    initialDarkMode: Boolean,
+    saveDarkMode: (Boolean) -> Unit,
 ) {
     val graph = remember(url, publishableKey, vault, deletionVault, events) {
         koinApplication {
@@ -88,7 +91,8 @@ fun WestminsterApp(
     DisposableEffect(graph) { onDispose { graph.close() } }
     val vm: ChambersViewModel = viewModel { graph.koin.get<ChambersViewModel>() }
     val state by vm.state.collectAsStateWithLifecycle()
-    WestminsterTheme {
+    var darkMode by remember { mutableStateOf(initialDarkMode) }
+    WestminsterTheme(darkMode) {
         val externalAction = LocalExternalAction provides openExternal
         CompositionLocalProvider(externalAction, LocalCopyEmailAddress provides copyEmailAddress) {
             Surface(Modifier.fillMaxSize()) {
@@ -269,7 +273,7 @@ fun WestminsterApp(
                                     else ConversationScreen(state, vm, id)
                                 }
                                 composable("consultation-request/{slug}") { screen ->
-                                    ConsultationRequestScreen(screen.arguments?.read { getStringOrNull("slug") }, state.configured, vm::submitConsultation)
+                                    ConsultationRequestScreen(screen.arguments?.read { getStringOrNull("slug") }, openConsultationForm)
                                 }
                                 composable("consultations/{slug}") { screen ->
                                     val preferred = screen.arguments?.read { getStringOrNull("slug") }?.takeUnless { it == "all" }
@@ -277,7 +281,10 @@ fun WestminsterApp(
                                     else AppointmentScreen(state, vm, preferred)
                                 }
                                 composable("settings") {
-                                    SettingsScreen(state, vm, notifications, versionName, privacy) { showTab(Tab.CONTACT) }
+                                    SettingsScreen(state, vm, notifications, versionName, darkMode, { enabled ->
+                                        darkMode = enabled
+                                        saveDarkMode(enabled)
+                                    }, privacy) { showTab(Tab.CONTACT) }
                                 }
                                 composable("privacy") { PrivacyScreen(complaints, regulation, privacyPolicyUrl, state, vm) }
                             }

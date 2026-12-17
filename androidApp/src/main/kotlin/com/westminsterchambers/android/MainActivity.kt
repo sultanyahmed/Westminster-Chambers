@@ -19,6 +19,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.WindowCompat
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.messaging.FirebaseMessaging
@@ -29,6 +30,8 @@ import com.westminsterchambers.WestminsterApp
 
 private val mobileEvents = MobileEvents()
 private const val CHANNEL = "chambers_updates"
+internal const val APPEARANCE_PREFS = "appearance"
+internal const val DARK_MODE_KEY = "dark_mode"
 
 class MainActivity : ComponentActivity() {
     // ComponentActivity receives permission results directly. There is no FragmentActivity in this app.
@@ -41,6 +44,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        val appearance = getSharedPreferences(APPEARANCE_PREFS, MODE_PRIVATE)
+        val darkMode = appearance.getBoolean(DARK_MODE_KEY, false)
+        applySystemBarAppearance(darkMode)
         if (savedInstanceState == null) intent.dataString?.let(mobileEvents::openLink)
         setContent {
             val environment = BuildConfig.SUPABASE_URL.hashCode().toUInt().toString()
@@ -51,8 +57,11 @@ class MainActivity : ComponentActivity() {
             }
             WestminsterApp(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY, vault,
                 screenVault, deletionVault, mobileEvents, ::requestNotifications, ::openDirections, ::openExternal,
-                ::copyEmailAddress,
-                BuildConfig.APP_PRIVACY_POLICY_URL, BuildConfig.VERSION_NAME)
+                ::copyEmailAddress, ::openConsultationForm,
+                BuildConfig.APP_PRIVACY_POLICY_URL, BuildConfig.VERSION_NAME, darkMode, { enabled ->
+                    appearance.edit().putBoolean(DARK_MODE_KEY, enabled).apply()
+                    applySystemBarAppearance(enabled)
+                })
         }
         if (getSystemService(NotificationManager::class.java).areNotificationsEnabled()) fetchToken()
     }
@@ -92,6 +101,16 @@ class MainActivity : ComponentActivity() {
 
     private fun copyEmailAddress(address: String) {
         getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Email address", address))
+    }
+
+    private fun openConsultationForm(url: String, requiredFieldsScript: String): Boolean =
+        startExternal(ConsultationFormActivity.intent(this, url, requiredFieldsScript))
+
+    private fun applySystemBarAppearance(darkMode: Boolean) {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !darkMode
+            isAppearanceLightNavigationBars = !darkMode
+        }
     }
 
     private fun openDirections(address: String): Boolean {

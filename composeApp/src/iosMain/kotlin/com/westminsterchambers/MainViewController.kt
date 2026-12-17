@@ -14,9 +14,12 @@ fun mainViewController(
     directions: (String) -> Boolean,
     openExternal: (String) -> Boolean,
     copyEmailAddress: (String) -> Unit,
+    openConsultationForm: (String, String) -> Boolean,
     privacyPolicyUrl: String,
     versionName: String,
+    initialDarkMode: Boolean,
+    saveDarkMode: (Boolean) -> Unit,
 ) = ComposeUIViewController {
-    WestminsterApp(url, key, vault, screenVault, deletionVault, events, notifications, directions, openExternal, copyEmailAddress,
-        privacyPolicyUrl, versionName)
+    WestminsterApp(url, key, vault, screenVault, deletionVault, events, notifications, directions, openExternal,
+        copyEmailAddress, openConsultationForm, privacyPolicyUrl, versionName, initialDarkMode, saveDarkMode)
 }

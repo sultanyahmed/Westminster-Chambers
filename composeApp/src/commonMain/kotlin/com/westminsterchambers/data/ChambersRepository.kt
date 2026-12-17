@@ -13,12 +13,6 @@ import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.realtime.RealtimeChannel
-import io.ktor.client.HttpClient
-import io.ktor.client.request.header
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.http.ContentType
-import io.ktor.http.contentType
 import io.github.jan.supabase.realtime.broadcastFlow
 import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.realtime
@@ -30,18 +24,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-
-internal class ChambersRepository(
-    private val client: SupabaseClient,
-    private val url: String,
-    private val publishableKey: String,
-) {
+internal class ChambersRepository(private val client: SupabaseClient) {
     val sessions = client.auth.sessionStatus
     private val guestSignIn = Mutex()
-    private val consultationTransport = HttpClient()
 
     suspend fun ensureChatSession() = guestSignIn.withLock {
         if (client.auth.currentSessionOrNull() == null) client.auth.signInAnonymously()
@@ -53,18 +40,6 @@ internal class ChambersRepository(
 
     suspend fun guestDeletionStatus(receipt: String) =
         rpc("guest_deletion_status", "p_receipt" to receipt).decodeAs<GuestDeletionRequest?>()
-
-    suspend fun submitConsultation(request: ConsultationEnquiry): Int {
-        ensureChatSession()
-        val token = checkNotNull(client.auth.currentAccessTokenOrNull())
-        val response = consultationTransport.post("${url.trimEnd('/')}/functions/v1/submit-consultation") {
-            header("Authorization", "Bearer $token")
-            header("apikey", publishableKey)
-            contentType(ContentType.Application.Json)
-            setBody(Json.encodeToString(request))
-        }
-        return response.status.value
-    }
 
     suspend fun signOut(): Boolean {
         var revoked = false
@@ -179,5 +154,5 @@ internal fun createRepository(url: String, key: String, vault: SessionVault): Ch
         install(Auth) { sessionManager = VaultSessionManager(vault) }
         install(Postgrest)
         install(Realtime)
-    }, url, key)
+    })
 }

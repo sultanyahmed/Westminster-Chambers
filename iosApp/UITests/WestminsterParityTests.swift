@@ -7,7 +7,7 @@ final class WestminsterParityTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func testPublicServicesAndConsultationValidation() {
+    func testPublicServicesAndConsultationNavigation() {
         let app = XCUIApplication()
         app.launch()
         goHome(app)
@@ -19,14 +19,9 @@ final class WestminsterParityTests: XCTestCase {
         require("Areas of assistance", in: app)
         tap("Request Consultation", in: app, scrolls: 4)
 
-        require("Request a consultation", in: app)
-        require("Family Law", in: app, scrolls: 2)
-        app.terminate()
-        app.launch()
-        require("Request a consultation", in: app)
-        require("Family Law", in: app, scrolls: 2)
-        tap("Send consultation request", in: app, scrolls: 4)
-        require("Enter a short message.", in: app)
+        tap("Back to Chambers", in: app)
+        require("Open consultation form", in: app)
+        require("Select Family Law in the form.", in: app)
         tap("Back", in: app)
         require("Areas of assistance", in: app, scrolls: 2)
         goHome(app)
@@ -89,7 +84,30 @@ final class WestminsterParityTests: XCTestCase {
         tap("Copy email address", in: app)
         require("Email address copied.", in: app)
         tap("Request consultation in the app", in: app)
-        require("Request a consultation", in: app)
+        require("Back to Chambers", in: app)
+    }
+
+    func testDarkModePersistsAcrossLaunches() {
+        let app = XCUIApplication()
+        app.launch()
+        goHome(app)
+        tap("Settings", in: app)
+        require("Dark mode", in: app)
+        let toggle = element("Dark mode", in: app)
+        let initial = toggle.value as? String
+        toggle.tap()
+        let updated = toggle.value as? String
+        XCTAssertNotEqual(initial, updated)
+
+        app.terminate()
+        app.launch()
+        goHome(app)
+        tap("Settings", in: app)
+        require("Dark mode", in: app)
+        let restored = element("Dark mode", in: app)
+        XCTAssertEqual(restored.value as? String, updated)
+        restored.tap()
+        XCTAssertEqual(restored.value as? String, initial)
     }
 
     private func assertExternalHandoff(
@@ -105,6 +123,17 @@ final class WestminsterParityTests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.25)
         }
         XCTFail("Expected a system app to open or the app to report an unavailable handler")
+    }
+
+    func testGuestDataControlsAreUnderPrivacy() {
+        let app = XCUIApplication()
+        app.launch()
+        goHome(app)
+        tap("Settings", in: app)
+        XCTAssertFalse(element("Guest account and data", in: app).exists)
+        tap("Privacy, regulation and complaints", in: app, scrolls: 5)
+        require("Guest account and data", in: app, scrolls: 3)
+        require("Check deletion status", in: app, scrolls: 5)
     }
 
     // Creates one synthetic anonymous identity on the configured development backend.
@@ -131,10 +160,6 @@ final class WestminsterParityTests: XCTestCase {
         XCTAssertFalse(element("Start private chat", in: app).exists)
 
         tap("Settings", in: app)
-        XCTAssertFalse(element("Guest account and data", in: app).exists)
-        tap("Privacy, regulation and complaints", in: app, scrolls: 5)
-        require("Delete guest account and data", in: app, scrolls: 3)
-        tap("Back", in: app)
         tap("End guest session", in: app, scrolls: 5)
         tap("End session", in: app)
         tap("Back", in: app)
