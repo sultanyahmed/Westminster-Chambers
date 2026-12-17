@@ -1,6 +1,6 @@
 # Guest account deletion and 90-day retention
 
-The guest account is a Supabase anonymous identity. Both starting private chat and submitting a consultation can create one. The account's 90-day retention period starts when the identity is created. Guest chat access normally expires sooner.
+The guest account is a Supabase anonymous identity created when a visitor starts private chat. The 90-day retention period for guest records starts when the identity is created. Guest chat access normally expires sooner.
 
 ## In-app requests
 
@@ -19,6 +19,12 @@ Apply the three migrations in order using the existing project `mchyrpiryedhqftg
 Each run processes up to 500 anonymous users created 90 or more days ago. It removes their Supabase Auth identities, app conversations, messages, chatbot answers, read receipts, assignments, linked appointment data, profiles and push registrations. Consultation emails already delivered to the Chambers inbox and data in provider backups follow their own retention process. Staff accounts are outside the purge. A subject with a lawful preservation requirement can be placed on a private database hold with a review date before the account becomes eligible. The review date is for the operator to review the hold. Remove the hold after the obligation ends or after the required records have been archived.
 
 Some open requests may still require an outcome after the automatic job removes the account. The case receipt remains pending in the dashboard until a human verifies the outcome. Completed receipts expire after another 90 days.
+
+## Finished guest chats
+
+`westminster-finished-guest-logins` runs every minute. It removes an anonymous login, its Auth sessions and its app profile after staff have closed all its chats and at least two minutes have passed. Staff accounts, accounts with a newer session, held records and accounts with pending deletion requests stay outside this early cleanup.
+
+Closed enquiries and messages are retained under their existing staff access permissions. A private record keeps the original guest creation date so the daily 90-day job still purges the remaining app data. Deleting the login does not mark a formal data deletion request as complete. The new workflow is covered by [finished guest login tests](../supabase/tests/finished_guest_logins.sql).
 
 Before enabling the scheduler, review the number of guest accounts already eligible and check for any approved holds. Verify `cron.job` shows the expected job, active flag and schedule. Inspect `cron.job_run_details` after the first scheduled run. A foreign-key failure rolls back that guest’s purge and emits a warning so the operator can investigate. The job can be paused in Supabase Cron without removing the deletion request flow.
 
