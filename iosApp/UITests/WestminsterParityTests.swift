@@ -1,3 +1,4 @@
+import CoreGraphics
 import XCTest
 
 @MainActor
@@ -93,21 +94,45 @@ final class WestminsterParityTests: XCTestCase {
         goHome(app)
         tap("Settings", in: app)
         require("Dark mode", in: app)
-        let toggle = element("Dark mode", in: app)
-        let initial = toggle.value as? String
-        toggle.tap()
-        let updated = toggle.value as? String
-        XCTAssertNotEqual(initial, updated)
+        let initialBrightness = settingsBrightness(app)
+        tapDarkModeSwitch(in: app)
+        let updatedBrightness = settingsBrightness(app)
+        XCTAssertGreaterThan(abs(updatedBrightness - initialBrightness), 0.35, "Settings should visibly change appearance")
 
         app.terminate()
         app.launch()
         goHome(app)
         tap("Settings", in: app)
         require("Dark mode", in: app)
-        let restored = element("Dark mode", in: app)
-        XCTAssertEqual(restored.value as? String, updated)
-        restored.tap()
-        XCTAssertEqual(restored.value as? String, initial)
+        XCTAssertEqual(settingsBrightness(app), updatedBrightness, accuracy: 0.12, "Appearance should survive a relaunch")
+        tapDarkModeSwitch(in: app)
+        XCTAssertEqual(settingsBrightness(app), initialBrightness, accuracy: 0.12, "The switch should restore the original appearance")
+    }
+
+    private func tapDarkModeSwitch(in app: XCUIApplication) {
+        // Compose presents the label as static text. Tap the rendered switch in the same row.
+        let label = element("Dark mode", in: app)
+        let rowY = (label.frame.midY - app.frame.minY) / app.frame.height
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: rowY)).tap()
+    }
+
+    private func settingsBrightness(_ app: XCUIApplication) -> Double {
+        let screenshot = app.screenshot()
+        guard let image = screenshot.image.cgImage,
+              let context = CGContext(data: nil, width: 16, height: 16, bitsPerComponent: 8,
+                                      bytesPerRow: 16, space: CGColorSpaceCreateDeviceGray(),
+                                      bitmapInfo: CGImageAlphaInfo.none.rawValue),
+              let data = context.data else {
+            XCTFail("Could not sample the rendered Settings screen")
+            return 0
+        }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: 16, height: 16))
+        let greys = UnsafeBufferPointer(start: data.assumingMemoryBound(to: UInt8.self), count: 256)
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = "Settings appearance"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        return Double(greys.reduce(0) { $0 + Int($1) }) / (256 * 255)
     }
 
     private func assertExternalHandoff(
